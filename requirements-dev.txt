@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=7
+ruff>=0.4
+nbconvert>=7
+ipykernel>=6
+seaborn>=0.13

@@ -1,0 +1,150 @@
+{
+  "dataset": {
+    "invoices": 42583,
+    "fraud_rate": 0.0674,
+    "train_invoices": 26332,
+    "valid_invoices": 5484,
+    "test_invoices": 10767,
+    "train_period": "2024-04-01 to 2025-06-30",
+    "test_period": "2025-10-01 to 2026-03-31"
+  },
+  "models": {
+    "Rules only": {
+      "roc_auc": 0.839,
+      "pr_auc": 0.5707,
+      "precision": 0.673,
+      "recall": 0.6391,
+      "f1": 0.6556,
+      "precision_at_top_2pct": 0.8977,
+      "threshold": 0.7
+    },
+    "Isolation Forest (unsupervised)": {
+      "roc_auc": 0.9521,
+      "pr_auc": 0.7392,
+      "precision": 0.7579,
+      "recall": 0.6235,
+      "f1": 0.6842,
+      "precision_at_top_2pct": 0.9302,
+      "threshold": 0.5243
+    },
+    "Logistic Regression": {
+      "roc_auc": 0.976,
+      "pr_auc": 0.8873,
+      "precision": 0.893,
+      "recall": 0.8965,
+      "f1": 0.8948,
+      "precision_at_top_2pct": 0.9302,
+      "threshold": 0.9489
+    },
+    "XGBoost": {
+      "roc_auc": 0.9887,
+      "pr_auc": 0.9628,
+      "precision": 0.8886,
+      "recall": 0.9288,
+      "f1": 0.9083,
+      "precision_at_top_2pct": 0.9953,
+      "threshold": 0.9626
+    },
+    "Hybrid (final)": {
+      "roc_auc": 0.9849,
+      "pr_auc": 0.9173,
+      "precision": 0.747,
+      "recall": 0.9741,
+      "f1": 0.8456,
+      "precision_at_top_2pct": 0.9628,
+      "threshold": 69.0
+    }
+  },
+  "hybrid_recall_by_fraud_type": {
+    "circular_trading": 1.0,
+    "duplicate_invoice": 1.0,
+    "excess_itc_claim": 0.9298,
+    "fake_invoice_shell": 1.0,
+    "invalid_gstin": 1.0,
+    "rate_mismatch": 0.7808,
+    "split_invoicing": 1.0,
+    "tax_type_mismatch": 1.0,
+    "value_inflation": 1.0
+  },
+  "hybrid_false_positive_rate": 0.0255,
+  "xgb_best_iteration": 252,
+  "blend_weights": {
+    "xgb": 0.7,
+    "iforest": 0.2,
+    "rules": 0.1
+  },
+  "alert_threshold": 69.0,
+  "top_features": {
+    "rule_score": 0.1661,
+    "hsn_cycle_count": 0.146,
+    "cycle_value_similarity": 0.1413,
+    "is_round_amount": 0.0602,
+    "near_eway_threshold": 0.0561,
+    "rate_diff": 0.0515,
+    "itc_ratio": 0.051,
+    "price_vs_market": 0.0389,
+    "split_group_size": 0.0358,
+    "buyer_gstin_invalid": 0.0315,
+    "supplier_invoice_count": 0.0307,
+    "supplier_not_filed_share": 0.0276,
+    "tax_type_mismatch": 0.0249,
+    "itc_not_in_gstr2b": 0.0235,
+    "prior_duplicate_count": 0.0223
+  },
+  "unseen_pattern_experiment": [
+    {
+      "held_out_pattern": "circular_trading",
+      "xgboost_recall": 0.015,
+      "hybrid_recall": 0.19,
+      "false_positive_rate": 0.0255
+    },
+    {
+      "held_out_pattern": "duplicate_invoice",
+      "xgboost_recall": 0.938,
+      "hybrid_recall": 1.0,
+      "false_positive_rate": 0.0256
+    },
+    {
+      "held_out_pattern": "excess_itc_claim",
+      "xgboost_recall": 0.982,
+      "hybrid_recall": 0.649,
+      "false_positive_rate": 0.0238
+    },
+    {
+      "held_out_pattern": "fake_invoice_shell",
+      "xgboost_recall": 0.654,
+      "hybrid_recall": 0.8,
+      "false_positive_rate": 0.0254
+    },
+    {
+      "held_out_pattern": "invalid_gstin",
+      "xgboost_recall": 1.0,
+      "hybrid_recall": 1.0,
+      "false_positive_rate": 0.0241
+    },
+    {
+      "held_out_pattern": "rate_mismatch",
+      "xgboost_recall": 0.781,
+      "hybrid_recall": 0.753,
+      "false_positive_rate": 0.0229
+    },
+    {
+      "held_out_pattern": "split_invoicing",
+      "xgboost_recall": 1.0,
+      "hybrid_recall": 1.0,
+      "false_positive_rate": 0.0266
+    },
+    {
+      "held_out_pattern": "tax_type_mismatch",
+      "xgboost_recall": 1.0,
+      "hybrid_recall": 1.0,
+      "false_positive_rate": 0.0253
+    },
+    {
+      "held_out_pattern": "value_inflation",
+      "xgboost_recall": 0.0,
+      "hybrid_recall": 0.021,
+      "false_positive_rate": 0.0221
+    }
+  ]
+}
