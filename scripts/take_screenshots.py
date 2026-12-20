@@ -55,6 +55,14 @@ def main() -> None:
             page.get_by_text("Decision").first.scroll_into_view_if_needed()
 
         open_tab("🧮 Check an invoice", "Score invoice", "check_invoice.png", score_form)
+        sample = Path(__file__).resolve().parents[1] / "data" / "sample_upload_jan2026.csv"
+
+        def upload_sample():
+            page.locator("input[type=file]").set_input_files(str(sample))
+            page.get_by_text("Download scored CSV").wait_for(timeout=120_000)
+
+        open_tab("📤 Batch upload", "Upload a CSV", "batch_upload.png", upload_sample)
+        open_tab("🪪 GSTIN validator", "mod-36", "gstin_validator.png")
         open_tab("📈 Model performance", "Temporal split", "model_performance.png")
         browser.close()
     print(f"Saved screenshots to {OUT}")

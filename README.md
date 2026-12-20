@@ -91,9 +91,17 @@ Legitimate noise is built in on purpose (standing orders that look like duplicat
 streamlit run app/streamlit_app.py
 ```
 
-| Investigate an alert | Check a new invoice |
+### Screenshots
+
+| Investigate an alert, with reason codes | Check a new invoice before accepting ITC |
 |---|---|
-| ![Investigate](docs/screenshots/investigate.png) | ![Check](docs/screenshots/check_invoice.png) |
+| ![Investigate](docs/screenshots/investigate.png) | ![Check an invoice](docs/screenshots/check_invoice.png) |
+| **Batch-score your own CSV and download results** | **Validate any GSTIN (format, state, checksum)** |
+| ![Batch upload](docs/screenshots/batch_upload.png) | ![GSTIN validator](docs/screenshots/gstin_validator.png) |
+
+**Model performance tab**
+
+![Model performance](docs/screenshots/model_performance.png)
 
 Tabs: **Dashboard** (KPIs, tax at risk, risk bands, alert lanes, top risky suppliers) · **Investigate** (filter, search by GSTIN, drill into reason codes) · **Check an invoice** (form → score) · **Batch upload** (score your own CSV, download results) · **GSTIN validator** · **Model performance**.
 
