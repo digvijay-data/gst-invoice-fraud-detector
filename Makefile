@@ -1,4 +1,4 @@
-.PHONY: install data train train-fast test lint app notebooks screenshots
+.PHONY: install data train train-fast test lint app notebooks screenshots demo-gif
 
 install:
 	pip install -r requirements-dev.txt
@@ -25,3 +25,6 @@ notebooks:
 
 screenshots:      ## needs the app running and `pip install playwright && playwright install chromium`
 	python scripts/take_screenshots.py
+
+demo-gif:         ## needs the app running
+	python scripts/make_demo_gif.py

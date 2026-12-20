@@ -2,25 +2,39 @@
 
 **Catch fake invoices, circular trading and ITC fraud in Indian GST B2B data, with a hybrid of GST compliance rules, anomaly detection and XGBoost, and explain every alert.**
 
-![Python](https://img.shields.io/badge/python-3.12%2B-blue) ![XGBoost](https://img.shields.io/badge/model-XGBoost-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![Tests](https://img.shields.io/badge/tests-pytest-green) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+[![Live demo](https://img.shields.io/badge/Live%20demo-Streamlit%20Cloud-FF4B4B?logo=streamlit&logoColor=white)](#-live-demo)
+![Python](https://img.shields.io/badge/python-3.12%2B-blue) ![XGBoost](https://img.shields.io/badge/model-XGBoost-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![Tests](https://img.shields.io/badge/tests-21%20passing-green) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Demo](docs/demo.gif)
+
+**Contents:** [Business problem](#-the-business-problem) · [Solution](#-the-solution) · [Tech stack](#-tech-stack) · [Architecture](#-architecture) · [Results](#-results) · [App](#-the-app-final-output) · [Run it](#-run-it-locally) · [Live demo](#-live-demo) · [Data](#-data)
 
 ---
 
-## Why this project
+## 💼 The business problem
 
 GST fraud through **fake invoices and bogus Input Tax Credit (ITC)** is one of the largest sources of tax leakage in India. Shell companies issue invoices with no real supply of goods, buyers use those invoices to claim ITC, and groups of related firms pass the same goods around in loops ("circular trading") to inflate turnover.
 
-This project builds an end-to-end detector that a tax-tech team, CA firm or a company's finance/audit function could use to **prioritise which invoices to review**:
+The people who must catch this have far more invoices than time:
+
+- **Businesses and their CFO / audit teams** need to know which suppliers' invoices are risky before they claim ITC, because ITC on a fake invoice is reversed with interest and penalty.
+- **CA firms and GST consultants** reconcile thousands of invoices per client every month.
+- **Tax-tech platforms and departments** must decide which of millions of invoices to investigate.
+
+Manual checks and simple rule lists miss organised fraud (each invoice in a circular-trading ring looks perfectly compliant on its own) and drown reviewers in false alarms.
+
+## 🎯 The solution
+
+An end-to-end detector that **ranks every invoice by fraud risk and explains why**, so reviewers spend their time on the invoices that matter:
 
 | | |
 |---|---|
 | **Input** | B2B invoice data (GSTR-1 style) with filing and GSTR-2B status |
-| **Output** | Risk score 0-100, risk band, alert lane and plain-English **reason codes** per invoice |
-| **Headline result** | Catches **97.4%** of fraudulent invoices in a 6-month unseen test period, flagging **2.6%** of legitimate invoices for review. XGBoost alone reaches **PR-AUC 0.963** |
+| **How** | 11 GST compliance rules + supplier behaviour and trade-network features + Isolation Forest + XGBoost, blended into one score |
+| **Output** | Risk score 0-100, risk band (Low / Medium / High / Critical), alert lane and plain-English **reason codes** per invoice, in a web app or a scored CSV |
+| **Result** | Catches **97.4%** of fraudulent invoices in a 6-month unseen test period while flagging only **2.6%** of legitimate invoices for review. XGBoost alone reaches **PR-AUC 0.963** |
 
-## Key features
+## ✨ Key features
 
 - **GST-aware validation**: GSTIN format + mod-36 checksum + state code, HSN-wise **date-aware GST rates** (including the **GST 2.0 rate change of 22-Sep-2025**), CGST+SGST vs IGST by place of supply, e-way bill rule above ₹50,000, GSTR-1 → GSTR-2B → ITC reconciliation.
 - **11 explainable compliance rules** (`R01`-`R11`) producing reason codes.
@@ -30,7 +44,42 @@ This project builds an end-to-end detector that a tax-tech team, CA firm or a co
 - **Honest evaluation**: temporal train/validation/test split, baselines, per-pattern recall, and a stress test on fraud patterns the model never saw.
 - **Streamlit app**: dashboard, investigation view, single-invoice checker, batch CSV scoring, GSTIN validator, model report.
 
-## Results
+## 🛠 Tech stack
+
+| Area | Tools |
+|---|---|
+| Language | Python 3.12 |
+| Data & features | pandas, NumPy, NetworkX (trade-network cycles) |
+| Machine learning | XGBoost, scikit-learn (Isolation Forest, Logistic Regression, metrics) |
+| Explainability | XGBoost SHAP contributions, rule reason codes |
+| App | Streamlit, Plotly |
+| Reporting | Matplotlib, Jupyter notebooks |
+| Quality | pytest (21 tests), ruff, GitHub Actions CI |
+| Packaging | `pyproject.toml`, `requirements.txt`, Makefile, joblib model artifact |
+
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    A[("Invoices<br/>GSTR-1 + GSTR-2B<br/>CSV")] --> B["Validation &amp; rule engine<br/>GSTIN checksum, HSN rate by date,<br/>CGST/SGST vs IGST, e-way bill, ITC<br/>11 rules R01-R11"]
+    A --> C["Feature engineering<br/>35 features: invoice, supplier behaviour,<br/>trade network (same-HSN loops)"]
+    B --> C
+    C --> D["Isolation Forest<br/>unsupervised anomaly score"]
+    C --> E["XGBoost<br/>supervised fraud probability"]
+    B --> F{"Hybrid risk score 0-100<br/>weights tuned on validation"}
+    D --> F
+    E --> F
+    F --> G["Alert decision<br/>model score / hard rule / extreme anomaly"]
+    G --> H["Reason codes<br/>rules broken + top SHAP features"]
+    H --> I["Streamlit app<br/>dashboard, investigate, check invoice,<br/>batch CSV scoring"]
+    H --> J[("Scored CSV<br/>metrics.json, figures")]
+```
+
+<sub>Static image version for slides or portfolios: [docs/architecture.png](docs/architecture.png)</sub>
+
+**Training workflow** (`python -m gst_fraud.pipeline`): generate data → temporal split (train Apr-2024 to Jun-2025, validate Jul-Sep 2025, test Oct-2025 to Mar-2026) → fit market reference prices on train only → train XGBoost, Isolation Forest and a logistic baseline → tune blend weights and alert threshold on validation → evaluate on test → save model, metrics and figures.
+
+## 📊 Results
 
 Test period: **Oct 2025 to Mar 2026** (10,767 invoices, never seen in training, entirely after the GST 2.0 rate change).
 
@@ -53,7 +102,7 @@ Test period: **Oct 2025 to Mar 2026** (10,767 invoices, never seen in training, 
   <img src="reports/figures/feature_importance.png" width="49%" />
 </p>
 
-### Stress test: fraud the model has never seen
+### 🧪 Stress test: fraud the model has never seen
 
 Labels only exist for schemes investigators already know. To simulate a new scheme, each pattern was hidden from training in turn and recall was measured on it (XGBoost compared at the same false-positive rate as the hybrid):
 
@@ -69,7 +118,7 @@ Labels only exist for schemes investigators already know. To simulate a new sche
 
 No detector reliably catches a scheme it has never seen. The rule and anomaly lanes help most for shell-firm invoices, duplicates and circular trading. Value inflation and circular trading stay hard when unlabelled. The practical lesson is to **feed every confirmed case back as a label and retrain**.
 
-## Fraud patterns covered
+## 🕵️ Fraud patterns covered
 
 | Pattern | What happens | Main signals |
 |---|---|---|
@@ -85,11 +134,9 @@ No detector reliably catches a scheme it has never seen. The rule and anomaly la
 
 Legitimate noise is built in on purpose (standing orders that look like duplicates, honest rate errors in the weeks after GST 2.0, ITC claimed before the supplier files, genuine same-day deliveries under ₹50k, cover trade by shell firms), so no single rule separates fraud from normal business.
 
-## App
+## 🖥 The app (final output)
 
-```bash
-streamlit run app/streamlit_app.py
-```
+![Dashboard](docs/screenshots/dashboard.png)
 
 ### Screenshots
 
@@ -105,23 +152,39 @@ streamlit run app/streamlit_app.py
 
 Tabs: **Dashboard** (KPIs, tax at risk, risk bands, alert lanes, top risky suppliers) · **Investigate** (filter, search by GSTIN, drill into reason codes) · **Check an invoice** (form → score) · **Batch upload** (score your own CSV, download results) · **GSTIN validator** · **Model performance**.
 
-## Quick start
+## 🚀 Run it locally
+
+**Requirements:** Python 3.12+ and git. The trained model and the dataset are included, so the app runs immediately.
 
 ```bash
+# 1. Clone
 git clone https://github.com/digvijay-data/gst-invoice-fraud-detector.git
 cd gst-invoice-fraud-detector
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
 
-streamlit run app/streamlit_app.py      # the trained model and data are included
+# 2. Create a virtual environment
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+
+# 3. Install
+pip install -r requirements.txt      # app + model
+pip install -e .                     # the gst_fraud package (for the pipeline and notebooks)
+
+# 4. Launch the app  ->  http://localhost:8501
+streamlit run app/streamlit_app.py
 ```
 
-Rebuild everything from scratch (data → features → models → metrics → figures):
+**Try it in 1 minute:** open the *Batch upload* tab, click *Download a sample file*, upload it back, and download the scored CSV. Or use *Check an invoice*, uncheck "Appears in buyer's GSTR-2B" and watch the risk score jump.
+
+**Test and rebuild:**
 
 ```bash
-make train          # or: python -m gst_fraud.pipeline   (~1 min; add --skip-experiment for ~15 s)
-make test           # pytest
+pip install -r requirements-dev.txt
+pytest -q                            # 21 tests
+python -m gst_fraud.pipeline         # regenerate data, retrain, write metrics + figures (~1 min)
+python -m gst_fraud.pipeline --skip-experiment   # faster (~15 s)
 ```
+
+Or with make: `make install`, `make test`, `make train`, `make app`.
 
 Use it from Python:
 
@@ -136,23 +199,25 @@ scored = model.score(invoices)
 scored.sort_values("risk_score", ascending=False)[["invoice_no", "risk_score", "risk_band", "rule_reasons"]].head()
 ```
 
-## How it works
+## 🌐 Live demo
 
-```
-invoices ──► rule engine (R01-R11) ──────────────┐
-    │                                            ├─► features (35) ──► Isolation Forest ─┐
-    └──► behaviour + network features ───────────┘                 └─► XGBoost ──────────┤
-                                                                                         ▼
-                        risk score = blend(XGB, anomaly, rules), floored by hard rule breaches
-                        alert if  score ≥ threshold  OR  hard rule  OR  extreme anomaly
-                        reasons = rules broken + top SHAP features
-```
+The app is ready for **Streamlit Community Cloud** (free). Once deployed, the badge at the top links here and the URL goes below.
+
+> **Live app:** _coming soon_ (`https://gst-invoice-fraud-detector.streamlit.app`)
+
+To deploy your own copy:
+
+1. Fork or push this repo to GitHub.
+2. Go to [share.streamlit.io](https://share.streamlit.io) → **Create app** → pick the repo, branch `main`, main file `app/streamlit_app.py`.
+3. Under **Advanced settings** choose **Python 3.12**, then **Deploy**. Dependencies come from `requirements.txt`; theme from `.streamlit/config.toml`.
+
+## ⚙️ Modelling notes
 
 - **Temporal split**: train Apr-2024 to Jun-2025, validate Jul-Sep 2025 (blend weights + threshold), test Oct-2025 to Mar-2026.
 - **No look-ahead**: market reference prices are learned from the training period only.
 - **Class imbalance** (6.7% fraud) handled with `scale_pos_weight`; metrics focus on PR-AUC, precision and recall rather than accuracy.
 
-## Project structure
+## 📁 Project structure
 
 ```
 ├── app/streamlit_app.py          # interactive demo
@@ -168,24 +233,34 @@ invoices ──► rule engine (R01-R11) ─────────────
 ├── notebooks/
 │   ├── 01_eda.ipynb              # exploratory analysis
 │   └── 02_modeling.ipynb         # modeling, evaluation, explainability
-├── data/                         # generated dataset (+ data card)
+├── data/
+│   ├── raw/gst_invoices.csv.gz   # 42,583 invoices (+ businesses.csv)
+│   ├── sample_upload_jan2026.csv # sample file to try batch scoring
+│   └── README.md                 # data card: schema and generation logic
 ├── models/gst_fraud_model.joblib # trained model
 ├── reports/                      # metrics.json + figures
 ├── tests/                        # pytest suite
-└── scripts/take_screenshots.py   # README screenshots (Playwright)
+├── docs/                         # demo GIF and screenshots
+└── scripts/                      # screenshot + demo GIF recorders (Playwright)
 ```
 
-## Data
+## 🗂 Data
 
 Real GST invoice data is confidential, so the dataset is **synthetic but rule-faithful**: 42,583 invoices between 709 businesses across 24 states, FY 2024-25 and FY 2025-26, 6.7% labelled fraud. See [data/README.md](data/README.md) for the full schema and generation logic. Everything is reproducible from a seed.
 
-## Limitations and next steps
+| File | What it is |
+|---|---|
+| `data/raw/gst_invoices.csv.gz` | Full labelled dataset (32 columns) |
+| `data/sample_upload_jan2026.csv` | 1,875 January-2026 invoices without labels, ready to upload in the app |
+| `data/raw/businesses.csv` | The 709 simulated businesses (regular / shell / ring) |
+
+## 🔭 Limitations and next steps
 
 - Synthetic data: real data would have messier patterns, unconfirmed labels and more fraud variety. The pipeline is built to be retrained on real GSTR-1/2B exports.
 - Batch features (counts, trade loops) need history: score at least a month of invoices together.
 - The HSN table is an illustrative subset of the CBIC rate schedule, not a tax reference.
 - Next: graph neural network or community detection for larger fraud rings, e-invoice IRN validation, drift monitoring, and a FastAPI scoring endpoint.
 
-## License
+## 📄 License
 
 MIT. Built by **Digvijay** as part of a data science portfolio.
